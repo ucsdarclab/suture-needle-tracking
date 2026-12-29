@@ -1,0 +1,30 @@
+Pass criterion, written 2026-12-28 before the first run of the tracker.
+Seen before writing: paper, code, DLC csv, four raw images. trial_1 is REAL (dVRK, tissue phantom, 1920x1080); it has no ground-truth pose.
+
+(a) Authors' trial_1 with the arguments of run.sh, unmodified code, 5 numpy seeds (0..4; upstream sets none).
+ Frames = the 340 real frames (the 50 repeats of frame 0 are not scored). DLC points with likelihood < 0.5 are not scored.
+ Own measures (the paper has no number for real data, it judges by eye):
+  end-point error = distance in px of projected tail/tip to the detected tail/tip;
+  body error = distance in px of detected body points to the projected half circle.
+ A1 the script ends with exit code 0 and a finite pose for all 390 calls.
+ A2 median end-point error <= 10 px and median body error <= 10 px (10 px = sigma that run.sh gives the filter, -pv=100).
+ A3 median end-point error at least 2x smaller than the control "same filter, update step removed" (robot actions only).
+ A4 image check, independent of the detections: share of the tip-side third of the projected arc (tip .. 60 deg) that lies on grey
+    pixels ((R-G)/R < 0.15, dilated 3 px). Median over frames >= 0.7 and >= 2x the share of the same arc shifted by 30 px
+    (mean of the shifts in +x,-x,+y,-y).
+ The single-frame reconstruction (ellipse fit, no filter) is reported for comparison, no threshold.
+ Demo PASS = A1..A4 for seed 0; all seeds are reported.
+
+(b) Own synthetic test after Sec. III-A, against Table I "2 points + EM" (mm/deg, sigma .5/1/1.5:
+    static .64/.84/1.14, .07/.12/.17; moving .87/.85/1.16, .12/.13/.20).
+ From the paper: 5 points, 256x256, radius 5.4 mm, 5000 particles, noise sigma .5/1/1.5 px, start from the reconstruction.
+ MY ASSUMPTIONS: fx=fy=221.7 (60 deg field of view), centre 128; distance 50 mm (second case 25 mm); normal tilted 20-60 deg to the
+ optical axis, random per seed; 50 warm-up + 150 scored frames; motion +-5 mm and +-20 deg sinusoidal; exact actions; filter V=sigma^2;
+ motion noise W of run.py (second case W/100); errors = mean over frames, then mean +- std over 5 seeds.
+ The released code has one camera; the paper says stereo. Main case: one camera as released. Extra case: stereo with my wrapper
+ (authors' update applied to both images, assumed baseline 5 mm).
+ "Consistent with Table I" = all 12 numbers of the main case within a factor 2. Other cases are reported as sensitivity only.
+ With invented scene parameters (b) cannot by itself give `success`, nor prove the paper wrong.
+
+Result label: (a) passes -> partial (no paper number for that data, own metric; Tables I/II need the unreleased CoppeliaSim scene).
+(a) fails A1 -> failed; A1 passes but A2-A4 fail -> partial with FAIL reported.
